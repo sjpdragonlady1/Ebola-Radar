@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ebola Radar – Outbreak Risk & Community Protection</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <style>
+    :root {
+      --bg: #050608;
+      --card: #101319;
+      --accent-yellow: #ffd447;
+      --accent-green: #3ddc97;
+      --accent-red: #ff4b5c;
+      --text-main: #f7f7ff;
+      --text-muted: #a0a4b8;
+      --border-subtle: #262a36;
+      --focus-ring: #ffffff;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --shadow-soft: 0 18px 40px rgba(0, 0, 0, 0.45);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at top, #151827 0, #050608 55%);
+      color: var(--text-main);
+    }
+
+    .app-shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      grid-template-rows: auto auto 1fr;
+      gap: 16px;
+    }
+
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      background: linear-gradient(135deg, #141824, #181c2b);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      border: 1px solid var(--border-subtle);
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    header h1 span.logo-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: radial-gradient(circle, var(--accent-red), #8b0000);
+      box-shadow: 0 0 12px rgba(255, 75, 92, 0.8);
+    }
+
+    header p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      max-width: 520px;
+    }
+
+    .header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      background: rgba(10, 12, 20, 0.9);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent-green);
+      box-shadow: 0 0 8px rgba(61, 220, 151, 0.9);
+    }
+
+    .pill-warning {
+      border-color: rgba(255, 212, 71, 0.4);
+      color: var(--accent-yellow);
+    }
+
+    .pill-warning-dot {
+      background: var(--accent-yellow);
+      box-shadow: 0 0 8px rgba(255, 212, 71, 0.9);
+    }
+
+    /* Bento grid layout */
+    .bento {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      grid-template-rows: auto 1fr;
+      gap: 16px;
+      grid-column: 1 / -1;
+    }
+
+    .card {
+      background: radial-gradient(circle at top left, #1b2135 0, #101319 55%);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-soft);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title-badge {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+    }
+
+    .card-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .card-tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .tag {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      background: rgba(5, 6, 8, 0.7);
+    }
+
+    /* Counter card */
+    .counter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .stat {
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: radial-gradient(circle at top, rgba(255, 255, 255, 0.04), transparent);
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .stat-chip {
+      font-size: 0.7rem;
+      margin-top: 4px;
+      color: var(--text-muted);
+    }
+
+    .stat-value.total {
+      color: var(--accent-yellow);
+    }
+
+    .stat-value.active {
+      color: var(--accent-red);
+    }
+
+    .stat-value.countries {
+      color: var(--accent-green);
+    }
+
+    .country-list {
+      margin-top: 10px;
+      max-height: 150px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .country-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.8rem;
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.04);
+    }
+
+    .country-row:last-child {
+      border-bottom: none;
+    }
+
+    .country-name {
+      color: var(--text-main);
+    }
+
+    .country-cases {
+      color: var(--accent-red);
+      font-weight: 500;
+    }
+
+    .country-risk-pill {
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-left: 6px;
+    }
+
+    /* Map card */
+    #map {
+      width: 100%;
+      height: 420px;
+      border-radius: var(--radius-md);
+      outline: none;
+    }
+
+    .map-legend {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(5, 6, 8, 0.9);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.7rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+    }
+
+    .map-legend-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .legend-color {
+      width: 18px;
+      height: 8px;
+      border-radius: 999px;
+    }
+
+    /* Strategies card */
+    .strategies-body {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .strategies-region {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent-yellow);
+      margin-bottom: 4px;
+    }
+
+    .strategies-list {
+      padding-left: 16px;
+      margin: 4px 0 0;
+    }
+
+    .strategies-list li {
+      margin-bottom: 4px;
+    }
+
+    .strategies-meta {
+      margin-top: 8px;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    /* Info card */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.75rem;
+    }
+
+    .info-chip {
+      padding: 6px 8px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(5, 6, 8, 0.8);
+    }
+
+    .info-chip-label {
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .info-chip-value {
+      font-weight: 500;
+    }
+
+    .info-link {
+      font-size: 0.75rem;
+      margin-top: 8px;
+      color: var(--accent-green);
+    }
+
+    .info-link a {
+      color: inherit;
+      text-decoration: underline;
+    }
+
+    /* Accessibility */
+    a {
+      color: var(--accent-yellow);
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    [role="button"]:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* Responsive (still desktop-first but usable on tablets) */
+    @media (max-width: 960px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .bento {
+        grid-template-columns: 1fr;
+      }
+      #map {
+        height: 360px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 10px;
+      }
+      header {
+        padding: 12px 14px;
+      }
+      .card {
+        padding: 10px 12px;
+      }
+      #map {
+        height: 300px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" aria-label="Ebola Radar dashboard">
+    <header>
+      <div>
+        <h1>
+          <span class="logo-dot" aria-hidden="true"></span>
+          Ebola Radar
+        </h1>
+        <p>
+          Predictive view of Ebola outbreak risk by country, combining current cases with
+          population density, temperature, precipitation and seasonality to support
+          community-centered prevention.
+        </p>
+      </div>
+      <div class="header-meta" aria-label="Dashboard status">
+        <div class="pill">
+          <span class="pill-dot" aria-hidden="true"></span>
+          Live 2026 Bundibugyo outbreak
+        </div>
+        <div class="pill pill-warning">
+          <span class="pill-warning-dot" aria-hidden="true"></span>
+          Educational tool – not for clinical decision-making
+        </div>
+      </div>
+    </header>
+
+    <!-- Bento row 1: counters + map -->
+    <section class="bento" aria-label="Risk overview and map">
+      <!-- Counter card -->
+      <article class="card" aria-labelledby="counter-title">
+        <div class="card-header">
+          <div>
+            <div id="counter-title" class="card-title">
+              Global situation
+              <span class="card-title-badge">CDC & WHO – June 2026</span>
+            </div>
+            <div class="card-subtitle">
+              Confirmed and probable Ebola Bundibugyo cases in the current outbreak.
+            </div>
+          </div>
+        </div>
+        <div class="counter-grid" aria-label="Global Ebola statistics">
+          <div class="stat" aria-label="Total cases">
+            <div class="stat-label">Total cases (all time, this outbreak)</div>
+            <div id="stat-total-cases" class="stat-value total">–</div>
+            <div class="stat-chip">Confirmed + probable</div>
+          </div>
+          <div class="stat" aria-label="Active cases">
+            <div class="stat-label">Active confirmed cases</div>
+            <div id="stat-active-cases" class="stat-value active">–</div>
+            <div class="stat-chip">Approximate – educational only</div>
+          </div>
+          <div class="stat" aria-label="Countries affected">
+            <div class="stat-label">Countries affected</div>
+            <div id="stat-countries" class="stat-value countries">–</div>
+            <div class="stat-chip">With ≥1 confirmed case</div>
+          </div>
+        </div>
+
+        <div class="country-list" aria-label="Cases by country">
+          <!-- Filled by JS -->
+        </div>
+      </article>
+
+      <!-- Map card -->
+      <article class="card" aria-labelledby="map-title">
+        <div class="card-header">
+          <div>
+            <div id="map-title" class="card-title">
+              Global risk map
+              <span class="card-title-badge">Population × climate × outbreak</span>
+            </div>
+            <div class="card-subtitle">
+              Click a country to explore risk level and culturally grounded prevention strategies.
+            </div>
+          </div>
+          <div class="card-tag-row" aria-hidden="true">
+            <span class="tag">Population density</span>
+            <span class="tag">Temperature</span>
+            <span class="tag">Precipitation</span>
+            <span class="tag">Seasonality</span>
+          </div>
+        </div>
+        <div id="map" role="region" aria-label="World map of Ebola risk"></div>
+        <div class="map-legend" aria-label="Risk legend">
+          <div>Outbreak risk (relative)</div>
+          <div class="map-legend-row">
+            <span class="legend-color" style="background:#3ddc97;"></span>
+            <span>Low</span>
+          </div>
+          <div class="map-legend-row">
+            <span class="legend-color" style="background:#ffd447;"></span>
+            <span>Moderate</span>
+          </div>
+          <div class="map-legend-row">
+            <span class="legend-color" style="background:#ff4b5c;"></span>
+            <span>High</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Bento row 2: strategies + info -->
+    <section class="bento" aria-label="Community strategies and model assumptions">
+      <!-- Strategies card -->
+      <article class="card" aria-labelledby="strategies-title">
+        <div class="card-header">
+          <div>
+            <div id="strategies-title" class="card-title">
+              Community protection strategies
+              <span class="card-title-badge">Culturally grounded</span>
+            </div>
+            <div class="card-subtitle">
+              Tailored guidance for public health teams to co-design Ebola prevention with communities.
+            </div>
+          </div>
+        </div>
+        <div class="strategies-body" id="strategies-body">
+          <div class="strategies-region" id="strategies-region">
+            Select a country on the map to view strategies.
+          </div>
+          <ul class="strategies-list" id="strategies-list">
+            <li>
+              Start with countries currently affected (e.g., Democratic Republic of the Congo, Uganda) to
+              explore context-specific approaches.
+            </li>
+          </ul>
+          <div class="strategies-meta">
+            Strategies are illustrative and should be adapted with local leaders, anthropologists,
+            and Ministries of Health.
+          </div>
+        </div>
+      </article>
+
+      <!-- Info / model card -->
+      <article class="card" aria-labelledby="info-title">
+        <div class="card-header">
+          <div>
+            <div id="info-title" class="card-title">
+              Model inputs & caveats
+              <span class="card-title-badge">Prototype</span>
+            </div>
+            <div class="card-subtitle">
+              Simplified risk scoring inspired by published ecological niche models for Ebola virus disease.
+            </div>
+          </div>
+        </div>
+        <div class="info-grid">
+          <div class="info-chip">
+            <div class="info-chip-label">Core predictors</div>
+            <div class="info-chip-value">
+              Population density, mean temperature, precipitation, seasonal pattern, current outbreak status.
+            </div>
+          </div>
+          <div class="info-chip">
+            <div class="info-chip-label">Risk score</div>
+            <div class="info-chip-value">
+              0–1 composite index → mapped to green (low), yellow (moderate), red (high).
+            </div>
+          </div>
+          <div class="info-chip">
+            <div class="info-chip-label">Data sources (examples)</div>
+            <div class="info-chip-value">
+              WHO & CDC outbreak reports; ecological modeling from PLOS ONE (Ebola environmental suitability).
+            </div>
+          </div>
+          <div class="info-chip">
+            <div class="info-chip-label">Intended use</div>
+            <div class="info-chip-value">
+              Training, tabletop exercises, and community education – not operational surveillance.
+            </div>
+          </div>
+        </div>
+        <div class="info-link">
+          Based on ecological risk modeling approaches such as:
+          <a href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0311936" target="_blank" rel="noreferrer">
+            PLOS ONE – Environmental suitability for Ebola virus disease
+          </a>.
+        </div>
+      </article>
+    </section>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <!-- Simple world countries GeoJSON (Natural Earth via CDN) -->
+  <script src="https://unpkg.com/world-atlas@2/countries-110m.json"></script>
+  <script>
+    // --- Data model (simplified, educational) ---
+
+    // Outbreak data approximated from June 2026 CDC/WHO situation reports.
+    // Values are intentionally rounded for educational use.
+    const outbreakData = [
+      {
+        iso3: "COD",
+        name: "Democratic Republic of the Congo",
+        confirmed: 598,
+        deaths: 115,
+        probable: 0,
+        probableDeaths: 0,
+        // Environmental & demographic characteristics (illustrative)
+        populationDensity: 40, // people/km²
+        meanTempC: 25,
+        annualPrecipMm: 1600,
+        seasonality: 0.7, // 0–1 (higher = more favorable for spillover/transmission)
+      },
+      {
+        iso3: "UGA",
+        name: "Uganda",
+        confirmed: 19,
+        deaths: 2,
+        probable: 1,
+        probableDeaths: 1,
+        populationDensity: 230,
+        meanTempC: 23,
+        annualPrecipMm: 1200,
+        seasonality: 0.6,
+      },
+      {
+        iso3: "DEU",
+        name: "Germany",
+        confirmed: 1,
+        deaths: 0,
+        probable: 0,
+        probableDeaths: 0,
+        populationDensity: 240,
+        meanTempC: 9,
+        annualPrecipMm: 700,
+        seasonality: 0.2,
+      },
+      // Elevated ecological suitability but no current outbreak – illustrative only
+      {
+        iso3: "GIN",
+        name: "Guinea",
+        confirmed: 0,
+        deaths: 0,
+        probable: 0,
+        probableDeaths: 0,
+        populationDensity: 53,
+        meanTempC: 26,
+        annualPrecipMm: 1800,
+        seasonality: 0.8,
+      },
+      {
+        iso3: "SLE",
+        name: "Sierra Leone",
+        confirmed: 0,
+        deaths: 0,
+        probable: 0,
+        probableDeaths: 0,
+        populationDensity: 120,
+        meanTempC: 27,
+        annualPrecipMm: 2500,
+        seasonality: 0.85,
+      },
+      {
+        iso3: "LBR",
+        name: "Liberia",
+        confirmed: 0,
+        deaths: 0,
+        probable: 0,
+        probableDeaths: 0,
+        populationDensity: 50,
+        meanTempC: 26,
+        annualPrecipMm: 2400,
+        seasonality: 0.8,
+      },
+    ];
+
+    // Fallback characteristics for all other countries (very low risk in this prototype).
+    const defaultEnv = {
+      populationDensity: 60,
+      meanTempC: 15,
+      annualPrecipMm: 900,
+      seasonality: 0.3,
+    };
+
+    // --- Risk scoring (very simplified, for visualization only) ---
+
+    function normalize(value, min, max) {
+      if (max === min) return 0;
+      return (value - min) / (max - min);
+    }
+
+    function computeRiskScore(countryEnv, hasActiveCases) {
+      // Normalize against broad, plausible ranges
+      const popNorm = normalize(countryEnv.populationDensity, 0, 400); // 0–400 people/km²
+      const tempNorm = normalize(countryEnv.meanTempC, 0, 30); // 0–30°C
+      const precipNorm = normalize(countryEnv.annualPrecipMm, 0, 3000); // 0–3000 mm
+      const seasonality = countryEnv.seasonality ?? 0.3;
+
+      // Weighting: ecological suitability + outbreak status
+      const ecological =
+        0.3 * popNorm + 0.25 * tempNorm + 0.25 * precipNorm + 0.2 * seasonality;
+
+      const outbreakBoost = hasActiveCases ? 0.25 : 0;
+      const score = Math.min(1, ecological + outbreakBoost);
+
+      return score;
+    }
+
+    function riskColor(score) {
+      // 0–0.33: green, 0.33–0.66: yellow, 0.66–1: red
+      if (score >= 0.66) return "#ff4b5c";
+      if (score >= 0.33) return "#ffd447";
+      return "#3ddc97";
+    }
+
+    function riskLabel(score) {
+      if (score >= 0.66) return "High";
+      if (score >= 0.33) return "Moderate";
+      return "Low";
+    }
+
+    // --- Strategies (culturally grounded, high-level) ---
+
+    const strategyLibrary = {
+      COD: {
+        regionLabel: "Eastern DRC – Ituri, North & South Kivu",
+        items: [
+          "Partner with trusted local leaders (religious, customary, youth) to co-design messages about early care-seeking and safe caregiving at home.",
+          "Use local languages and storytelling formats (radio dramas, call-in shows, community theatre) to address fears about treatment centers and vaccines.",
+          "Support safe and dignified burial practices by involving families in planning, explaining infection risks, and offering alternatives that respect spiritual norms.",
+          "Engage women’s groups and market associations to adapt handwashing, triage, and isolation practices to daily economic realities.",
+          "Coordinate with security actors to ensure health teams are perceived as neutral and community-serving, not aligned with any armed group.",
+        ],
+      },
+      UGA: {
+        regionLabel: "Uganda – border districts & urban centers",
+        items: [
+          "Work with village health teams and community health workers to provide door-to-door education on early symptoms and hotline numbers.",
+          "Integrate Ebola messaging into existing maternal and child health visits, HIV clinics, and immunization days to avoid message fatigue.",
+          "Use faith-based networks to normalize temporary changes in greetings (avoiding handshakes, hugs) and to promote handwashing stations at churches and mosques.",
+          "Ensure risk communication materials are adapted for refugees and cross-border traders, including pictorial materials for low-literacy audiences.",
+          "Collaborate with radio stations and WhatsApp community groups to rapidly correct rumors and misinformation.",
+        ],
+      },
+      GIN: {
+        regionLabel: "Guinea – legacy of West Africa outbreak",
+        items: [
+          "Acknowledge community memories of the 2014–2016 outbreak and openly discuss what has changed in response capacity.",
+          "Engage traditional healers as partners in early referral rather than competitors, offering training and recognition.",
+          "Co-create protocols for safe care at home when facilities are distant, including designated caregivers and basic infection prevention supplies.",
+          "Use community scorecards to let residents monitor and feedback on Ebola preparedness (triage, PPE availability, ambulance response).",
+        ],
+      },
+      SLE: {
+        regionLabel: "Sierra Leone – coastal and rural communities",
+        items: [
+          "Leverage existing community health committees to map high-risk social events (funerals, initiation rites) and adapt them safely.",
+          "Support youth-led social media campaigns that counter stigma against survivors and health workers.",
+          "Integrate Ebola preparedness into school health clubs, with age-appropriate content on hygiene and rumor-spotting.",
+        ],
+      },
+      LBR: {
+        regionLabel: "Liberia – urban informal settlements & rural areas",
+        items: [
+          "Use community mapping to identify crowded living areas where isolation is difficult, and co-design feasible alternatives.",
+          "Partner with transport unions (motorbike taxis, minibuses) to promote symptom recognition and referral along major routes.",
+          "Ensure two-way communication channels (hotlines, community meetings) where residents can question and challenge official guidance.",
+        ],
+      },
+      DEU: {
+        regionLabel: "Germany – imported case, high-resource setting",
+        items: [
+          "Provide transparent, timely updates about the imported case and infection control measures to avoid stigma and panic.",
+          "Engage diaspora communities from affected countries as partners in communication, not as targets of suspicion.",
+          "Emphasize that routine contact with the general public carries extremely low risk when cases are isolated in specialized units.",
+        ],
+      },
+      DEFAULT: {
+        regionLabel: "Low-risk country – preparedness & solidarity",
+        items: [
+          "Communicate clearly that Ebola risk is currently very low, while emphasizing solidarity with affected countries.",
+          "Strengthen border health measures and clinical triage for travelers from affected regions without stigmatizing individuals.",
+          "Invest in health system readiness (PPE, isolation capacity, lab networks) as part of broader pandemic preparedness.",
+          "Support global financing and technical assistance for countries managing active outbreaks.",
+        ],
+      },
+    };
+
+    function getStrategiesForIso(iso3) {
+      return strategyLibrary[iso3] || strategyLibrary.DEFAULT;
+    }
+
+    // --- Build counters ---
+
+    function buildCounters() {
+      const totalCases = outbreakData.reduce(
+        (sum, c) => sum + c.confirmed + c.probable,
+        0
+      );
+      const activeCases = outbreakData.reduce((sum, c) => sum + c.confirmed, 0);
+      const affectedCountries = outbreakData.filter(
+        (c) => c.confirmed + c.probable > 0
+      ).length;
+
+      document.getElementById("stat-total-cases").textContent = totalCases.toLocaleString();
+      document.getElementById("stat-active-cases").textContent = activeCases.toLocaleString();
+      document.getElementById("stat-countries").textContent =
+        affectedCountries.toLocaleString();
+
+      const listContainer = document.querySelector(".country-list");
+      listContainer.innerHTML = "";
+
+      outbreakData
+        .slice()
+        .sort((a, b) => b.confirmed + b.probable - (a.confirmed + a.probable))
+        .forEach((c) => {
+          const total = c.confirmed + c.probable;
+          const env = {
+            populationDensity: c.populationDensity,
+            meanTempC: c.meanTempC,
+            annualPrecipMm: c.annualPrecipMm,
+            seasonality: c.seasonality,
+          };
+          const score = computeRiskScore(env, c.confirmed > 0);
+          const label = riskLabel(score);
+          const row = document.createElement("div");
+          row.className = "country-row";
+          row.innerHTML = `
+            <div>
+              <span class="country-name">${c.name}</span>
+              <span class="country-risk-pill">${label} risk</span>
+            </div>
+            <div class="country-cases">${total.toLocaleString()}</div>
+          `;
+          listContainer.appendChild(row);
+        });
+    }
+
+    // --- Map setup ---
+
+    let map;
+    let geoLayer;
+
+    function initMap() {
+      map = L.map("map", {
+        worldCopyJump: true,
+        zoomControl: true,
+      }).setView([5, 20], 3);
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      }).addTo(map);
+
+      // Convert TopoJSON to GeoJSON using a small helper
+      function topoToGeoCountries(topoJson) {
+        // world-atlas countries-110m.json structure
+        const topo = topoJson;
+        const objects = topo.objects.countries;
+        // Minimal TopoJSON -> GeoJSON conversion for polygons
+        // For simplicity, use topojson-client if available; otherwise, skip.
+        if (window.topojson && topojson.feature) {
+          return topojson.feature(topo, objects);
+        } else {
+          console.warn(
+            "TopoJSON client not available; map polygons may not render. You can add topojson-client from a CDN."
+          );
+          return null;
+        }
+      }
+
+      // Load topojson-client dynamically
+      const topoScript = document.createElement("script");
+      topoScript.src =
+        "https://unpkg.com/topojson-client@3/dist/topojson-client.min.js";
+      topoScript.onload = () => {
+        const topoJson = window.countries110m; // from world-atlas script
+        const geojson = topoToGeoCountries(topoJson);
+        if (!geojson) return;
+
+        geoLayer = L.geoJSON(geojson, {
+          style: styleCountry,
+          onEachFeature: onEachCountry,
+        }).addTo(map);
+      };
+      document.body.appendChild(topoScript);
+    }
+
+    function findCountryEnv(iso3) {
+      const match = outbreakData.find((c) => c.iso3 === iso3);
+      if (match) return match;
+      return {
+        iso3,
+        name: null,
+        confirmed: 0,
+        deaths: 0,
+        probable: 0,
+        probableDeaths: 0,
+        ...defaultEnv,
+      };
+    }
+
+    function styleCountry(feature) {
+      const iso3 = feature.id; // world-atlas uses numeric ids; some builds use ISO3; handle both
+      const iso3Code =
+        typeof iso3 === "string" && iso3.length === 3
+          ? iso3
+          : feature.properties.iso_a3 || feature.properties.ISO_A3 || "UNK";
+
+      const env = findCountryEnv(iso3Code);
+      const hasActiveCases = env.confirmed > 0;
+      const score = computeRiskScore(env, hasActiveCases);
+
+      return {
+        fillColor: riskColor(score),
+        weight: 0.4,
+        opacity: 1,
+        color: "#101319",
+        fillOpacity: 0.8,
+      };
+    }
+
+    function onEachCountry(feature, layer) {
+      const iso3 =
+        typeof feature.id === "string" && feature.id.length === 3
+          ? feature.id
+          : feature.properties.iso_a3 || feature.properties.ISO_A3 || "UNK";
+
+      const env = findCountryEnv(iso3);
+      const hasActiveCases = env.confirmed > 0;
+      const score = computeRiskScore(env, hasActiveCases);
+      const label = riskLabel(score);
+      const name =
+        env.name ||
+        feature.properties.name ||
+        feature.properties.ADMIN ||
+        "Unknown";
+
+      const totalCases = env.confirmed + env.probable;
+      const popupHtml = `
+        <strong>${name}</strong><br/>
+        Risk: <strong>${label}</strong><br/>
+        Confirmed cases: ${env.confirmed.toLocaleString()}<br/>
+        Probable cases: ${env.probable.toLocaleString()}<br/>
+        Population density (approx): ${env.populationDensity} /km²<br/>
+        Mean temperature (approx): ${env.meanTempC} °C<br/>
+        Annual precipitation (approx): ${env.annualPrecipMm} mm
+      `;
+
+      layer.bindTooltip(name, { sticky: true });
+
+      layer.on({
+        click: () => {
+          map.fitBounds(layer.getBounds(), { maxZoom: 5 });
+          updateStrategiesPanel(iso3, name, score, totalCases);
+          layer.bindPopup(popupHtml).openPopup();
+        },
+        mouseover: (e) => {
+          const target = e.target;
+          target.setStyle({
+            weight: 1.2,
+            color: "#ffffff",
+          });
+        },
+        mouseout: (e) => {
+          geoLayer.resetStyle(e.target);
+        },
+      });
+    }
+
+    // --- Strategies panel update ---
+
+    function updateStrategiesPanel(iso3, displayName, riskScore, totalCases) {
+      const strategies = getStrategiesForIso(iso3);
+      const regionEl = document.getElementById("strategies-region");
+      const listEl = document.getElementById("strategies-list");
+
+      const label = riskLabel(riskScore);
+      const casesText =
+        totalCases > 0
+          ? `${totalCases.toLocaleString()} case${totalCases === 1 ? "" : "s"} in current outbreak`
+          : "No confirmed cases in current outbreak";
+
+      regionEl.textContent = `${displayName} – ${strategies.regionLabel} (${label} risk; ${casesText})`;
+
+      listEl.innerHTML = "";
+      strategies.items.forEach((item) => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        listEl.appendChild(li);
+      });
+    }
+
+    // --- Init ---
+
+    document.addEventListener("DOMContentLoaded", () => {
+      buildCounters();
+      initMap();
+    });
+  </script>
+</body>
+</html>
